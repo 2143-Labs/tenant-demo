@@ -1,0 +1,23 @@
+# G3 probe (temporary): a child Application with the resources finalizer, so
+# removing this file deletes what it deployed.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: probe-child
+  namespace: t-demo-argo
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: demo
+  source:
+    repoURL: https://github.com/2143-Labs/tenant-demo.git
+    targetRevision: main
+    path: probe-child
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: t-demo-probe
+  syncPolicy:
+    automated: {prune: true, selfHeal: true}
+    retry:
+      limit: 5
+      refresh: true
