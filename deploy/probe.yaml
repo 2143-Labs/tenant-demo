@@ -1,0 +1,50 @@
+# G3 probe (temporary): a namespace, a workload and a child Application, all from git.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: t-demo-probe
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: probe
+  namespace: t-demo-probe
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: probe}
+  template:
+    metadata:
+      labels: {app: probe}
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: pause
+          image: registry.k8s.io/pause:3.10
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+          resources:
+            requests: {cpu: 10m, memory: 16Mi}
+            limits: {cpu: 50m, memory: 32Mi}
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: probe-child
+  namespace: t-demo-argo
+spec:
+  project: demo
+  source:
+    repoURL: https://github.com/2143-Labs/tenant-demo.git
+    targetRevision: main
+    path: probe-child
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: t-demo-probe
+  syncPolicy:
+    automated: {prune: true, selfHeal: true}
